@@ -1,0 +1,63 @@
+# Continuous Integration: GitHub runs these checks on every push and pull request,
+# so broken code or failing tests show up as a red X before anything gets merged.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # Backend and frontend are separate jobs so they run in parallel and I can see
+  # at a glance which side broke.
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend # every "run" step below starts inside backend/
+    steps:
+      # Download the repo code into the CI machine.
+      - uses: actions/checkout@v5
+
+      # Install the same Python version I use locally. The pip cache speeds up
+      # later runs as long as pyproject.toml doesn't change.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      # Install the app plus dev tools (pytest, ruff, httpx).
+      - run: pip install -e ".[dev]"
+
+      # Lint: catches unused imports, likely bugs and outdated syntax.
+      - run: ruff check .
+
+      # Formatting: fails if any file isn't formatted the same way as locally.
+      - run: ruff format --check .
+
+      # Tests: use a fake LLM, so no secrets or API keys are needed in CI.
+      - run: pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm ci installs exactly what package-lock.json says (reproducible installs).
+      - run: npm ci
+
+      # oxlint: fast linter compatible with ESLint rules.
+      - run: npm run lint
+
+      # Build = TypeScript type check (tsc) + production bundle (vite build).
+      # If types are wrong, this step fails.
+      - run: npm run build
