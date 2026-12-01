@@ -1,0 +1,39 @@
+# Local development: `docker compose up` starts the API on :8000 and the web app on :5173.
+# Code changes reload automatically because the source folders are mounted into
+# the containers instead of copied.
+services:
+  backend:
+    build: ./backend # uses backend/Dockerfile
+    # Override the Dockerfile's CMD to add --reload for development.
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000" # host:container
+    # Pass LLM_API_KEY and other settings from .env. required: false so the stack
+    # still starts without a .env (only /ask will complain about the missing key).
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # Mount my local code over the copy inside the image so edits show up live.
+      - ./backend/app:/app/app
+
+  frontend:
+    # No Dockerfile needed for dev: a plain Node image running the Vite dev server.
+    image: node:22-alpine
+    working_dir: /app
+    # Install dependencies, then start Vite. --host 0.0.0.0 makes it reachable
+    # from my browser outside the container.
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    environment:
+      # The browser runs on my machine, not in Docker, so it reaches the API
+      # through the port published above on localhost.
+      - VITE_API_URL=http://localhost:8000
+    volumes:
+      - ./frontend:/app
+      # Anonymous volume so the container keeps its own node_modules (Linux builds)
+      # instead of using the macOS ones from my local folder.
+      - /app/node_modules
+    depends_on:
+      - backend

@@ -16,13 +16,42 @@ AI agents understand the user's needs, images and creative requests; a constrain
 (Google OR-Tools) places the rooms; rule-based validators and an AI critic check the result;
 cost and drawings are computed from the real geometry.
 
+## Run locally
+
+1. Copy `.env.example` to `.env` and set `LLM_API_KEY` to a free Google Gemini API key
+   from [Google AI Studio](https://aistudio.google.com/apikey). Any OpenAI-compatible
+   provider works by changing `LLM_BASE_URL` and `LLM_MODEL`.
+2. Start everything with Docker:
+
+   ```bash
+   docker compose up
+   ```
+
+   Or run each part by hand:
+
+   ```bash
+   # API - http://localhost:8000 (interactive docs at /docs)
+   cd backend
+   python3.12 -m venv .venv && source .venv/bin/activate
+   pip install -e ".[dev]"
+   uvicorn app.main:app --reload
+
+   # Web app - http://localhost:5173
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+3. Tests and linting: `pytest` and `ruff check .` in `backend/`, `npm run lint` and
+   `npm run build` in `frontend/`. CI runs the same checks on every push.
+
 ## Status
 
-Planning. Progress is tracked in [milestones](../../milestones) and [issues](../../issues).
+Progress is tracked in [milestones](../../milestones) and [issues](../../issues).
 
 | Phase | |
 |---|---|
-| 0. Setup | Planned |
+| 0. Setup | In progress |
 | 0.5 UX wireframes | Planned |
 | 1. MVP core | Planned |
 | 2. Cost v1 | Planned |
@@ -36,7 +65,7 @@ Planning. Progress is tracked in [milestones](../../milestones) and [issues](../
 
 ## Tech stack
 
-Python, FastAPI, Pydantic, OR-Tools, Shapely, GitHub Models / Gemini, ChromaDB,
+Python, FastAPI, Pydantic, OR-Tools, Shapely, Gemini (OpenAI-compatible), ChromaDB,
 React, TypeScript, Leaflet, Three.js, ezdxf, IfcOpenShell, Figma, Docker, GitHub Actions, Azure.
 
 ## Disclaimer
